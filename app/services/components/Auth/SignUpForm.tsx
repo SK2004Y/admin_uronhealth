@@ -172,6 +172,9 @@ const SignUp: FC<Props> = ({ setRoute }) => {
             </option>
             <option value="Gym" className="text-black">
               Gym
+            </option>{" "}
+            <option value="admin" className="text-black">
+              Admin
             </option>
           </select>
           {errors.role && touched.role && (
