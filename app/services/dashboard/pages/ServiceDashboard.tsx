@@ -23,10 +23,12 @@ import dynamic from "next/dynamic";
 import DashboardLayout from "./../layout/DashboardLayout";
 
 // Dynamically import NotificationIcon to disable SSR (avoids hydration mismatch)
-const NotificationIcon = dynamic(
-  () => import("../../../context/Notification").then((mod) => mod.NotificationIcon),
-  { ssr: false }
-);
+// const NotificationIcon= dynamic(
+//   () => import("../../../context/Notification").then((mod) => mod.NotificationIcon),
+//   { ssr: false }
+// );
+
+import Notification from "./component/Notifications";
 // Page Components
 import DashboardKpi from "./component/DashboardKpi";
 // import Notifications from "./component/Notifications";
@@ -34,22 +36,15 @@ import PaymentDetails from "./component/PaymentDetails";
 import AddServices from "./component/AddServices"
 import AllServices from "./component/AllServices";
 
-  const doctorMenu = [
-    { name: "DashboardKpi", icon: <FaTachometerAlt />, label: "Dashboard" },
-    { name: "Availability", icon: <FaToggleOn />, label: "Availability" },
-    { name: "Notifications", icon: <FaBell />, label: "Notifications icons " },
-    { name: "Lead", icon: <MdLeaderboard />, label: "Lead Manager" },
-    { name: "Payment", icon: <BsCashStack />, label: "Payment Details" },
-    { name: "AddService", icon: <FaPlus />, label: "Services" },
-    { name: "Settings", icon: <FaCog />, label: "Settings" },
-    { name: "Logout", icon: <FaSignOutAlt />, label: "Logout" },
-  ];
+
 
 
 
   const dashboardMenu = [
     { name: "DashboardKpi", icon: <FaTachometerAlt />, label: "Dashboard" },
     { name: "Notifications", icon: <FaBell />, label: "Notifications icons " },
+    
+
     { name: "Payment", icon: <BsCashStack />, label: "Payment Details" },
     { name: "AddService", icon: <FaPlus />, label: "Services" },
     { name: "Logout", icon: <FaSignOutAlt />, label: "Logout" },
@@ -84,7 +79,7 @@ const ServiceDashboard = () => {
       case "DashboardKpi":
         return <DashboardKpi />;
       case "Notifications":
-        return <NotificationIcon/>;
+        return <Notification/>;
       case "Payment":
         return <PaymentDetails />;
     case "AddService":
