@@ -136,11 +136,11 @@ export default function AdminUsers() {
 
   const Row = ({ user }) => (
     <tr className="hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
-      <td className="p-3 text-xs sm:text-sm break-all">
-        {user._id ?? user.id}
-      </td>
       <td className="p-3 text-xs sm:text-sm">{user.name || "—"}</td>
       <td className="p-3 text-xs sm:text-sm break-all">{user.email}</td>
+      <td className="p-3 text-xs sm:text-sm break-all">
+        { user.phone||""}
+      </td>
       <td className="p-3 text-xs sm:text-sm">{user.role || "user"}</td>
       <td className="p-3 text-xs sm:text-sm">
         {user.isVerified ? (
@@ -183,6 +183,8 @@ export default function AdminUsers() {
       </td>
     </tr>
   );
+
+  
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto">
@@ -248,9 +250,9 @@ export default function AdminUsers() {
         <table className="min-w-full table-auto text-left">
           <thead className="bg-slate-50 dark:bg-slate-700 text-xs sm:text-sm">
             <tr>
-              <th className="p-3">Id</th>
               <th className="p-3">Name</th>
               <th className="p-3">Email</th>
+               <th className="p-3">Number</th>
               <th className="p-3">Role</th>
               <th className="p-3">Verified</th>
               <th className="p-3">Joined</th>
