@@ -150,30 +150,6 @@ const SignUp: FC<Props> = ({ setRoute }) => {
             <option value="" disabled>
               -- Select Role --
             </option>
-            <option value="doctor" className="text-black">
-              Doctor
-            </option>
-            <option value="diagnosis" className="text-black">
-              Diagnosis
-            </option>
-            <option value="hospital" className="text-black">
-              Hospital
-            </option>
-            <option value="radiology" className="text-black">
-              Radiology
-            </option>
-            <option value="resort" className="text-black">
-              Resort
-            </option>
-            <option value="ambulance" className="text-black">
-              Ambulance
-            </option>
-            <option value="medicine" className="text-black">
-              Pharmacy
-            </option>
-            <option value="Gym" className="text-black">
-              Gym
-            </option>{" "}
             <option value="admin" className="text-black">
               Admin
             </option>
