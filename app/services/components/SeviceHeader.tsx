@@ -145,20 +145,7 @@ console.log(`user register data serviceheader `,user)
                 <div className="flex items-center text-black">
                   <NavItems activeItem={0} isMobile={false} />
 
-                  {/* if user don't login then shows after login hidden */}
-                  {user ? (
-                    <Link href="/services/selling/register">
-                      <button className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-xl shadow-md transition duration-300 mr-4 hidden cursor-pointer">
-                        Start Selling
-                      </button>
-                    </Link>
-                  ) : (
-                    <Link href="/services/selling/register" className="block">
-                      <button className="w-fit whitespace-nowrap bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-xl shadow-md transition duration-300 mr-4 cursor-pointer text-center">
-                        Start Selling
-                      </button>
-                    </Link>
-                  )}
+
 
                   {/* //   only for mobile for responsiveness*/}
                   {/* <div className="800px:hidden block md:hidden sm:hidden lg:hidden">
