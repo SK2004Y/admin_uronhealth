@@ -27,7 +27,8 @@ const schema = Yup.object().shape({
 
 const SignUp: FC<Props> = ({ setRoute }) => {
   const [show, setShow] = useState(false);
-  const [register, { data, error, isSuccess }] = useRegisterMutation();
+  const [register, { data, error, isSuccess ,isLoading}] = useRegisterMutation();
+  console.log(`singup data`, data);
 
   useEffect(() => {
     if (isSuccess) {
@@ -184,7 +185,9 @@ const SignUp: FC<Props> = ({ setRoute }) => {
 
         {/* Submit */}
         <div className="w-full mt-5">
-          <input type="submit" value="Sign Up" className={`${styles.button}`} />
+          <input type="submit" value={isLoading?"Sign Up...":"Sign Up"} className={`${styles.button}`}
+          disabled={isLoading}
+          />
         </div>
 
         <h5 className="text-center pt-4 font-Poppins text-[14px] text-black dark:text-white">

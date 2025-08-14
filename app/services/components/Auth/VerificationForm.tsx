@@ -19,7 +19,7 @@ type VerifyNumber = {
 
 const Verification: FC<Props> = ({ setRoute }) => {
   const { token } = useSelector((state: any) => state.auth);
-  const [activation, { isSuccess, error }] = useActivationMutation();
+  const [activation, { isSuccess, error,isLoading }] = useActivationMutation();
   const [invalidError, setInvalidError] = useState<boolean>(false);
 
   useEffect(() => {
@@ -114,8 +114,11 @@ const Verification: FC<Props> = ({ setRoute }) => {
       <br />
       <br />
       <div className="w-full flex justify-center">
-        <button className={`${styles.button}`} onClick={verificationHandler}>
-          Verify OTP
+        <button className={`${styles.button}`} onClick={verificationHandler}
+        disabled={isLoading}
+        >
+         {isLoading? "Verify....":"Verify OTP"}
+
         </button>
       </div>
       <br />

@@ -53,12 +53,13 @@ const Login: FC<Props> = ({ setRoute, setOpen }) => {
         const res = await login({ email, password }).unwrap();
         localStorage.setItem("token", res.accessToken);
         toast.success("Login Successful");
+        router.push("/");
         const profileRes = await refetch();
 
         if (profileRes?.data?.profileCompleted === false) {
           router.push("/services/complete_profile");
         } else {
-          router.push("/services");
+          
         }
 
         setOpen(false);
