@@ -7,7 +7,7 @@ import {
   useApproveUserMutation,
   useDeapproveUserMutation,
   useDeleteUserMutation,
-} from "@/redux/features/admin/adminApi";
+} from "../../redux/features/admin/AdminApi";
 
 // Badge Component
 function Badge({ children, color = "bg-gray-200 text-gray-800" }) {
@@ -29,7 +29,7 @@ function Modal({ open, onClose, title, children }) {
         className="fixed inset-0 bg-black/50 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-3xl p-6 relative z-10">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-4xl p-6 relative z-10">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold">{title}</h3>
           <button
@@ -124,6 +124,16 @@ export default function AdminUsers() {
     }
   };
 
+  // Helper to conditionally render profile fields
+  const renderProfileField = (label, value) => {
+    if (!value) return null;
+    return (
+      <p>
+        <span className="font-semibold">{label}:</span> {value}
+      </p>
+    );
+  };
+
   const Row = ({ user }) => (
     <tr className="hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
       <td className="p-3 text-xs sm:text-sm break-all">
@@ -192,9 +202,15 @@ export default function AdminUsers() {
             className="border rounded-lg px-2 py-2"
           >
             <option value="">All roles</option>
-            <option value="user">User</option>
-            <option value="admin">Admin</option>
-            <option value="provider">Provider</option>
+            <option value="ambulance">Ambulance</option>
+            <option value="resort">Resort</option>
+            <option value="wellness">Wellness</option>
+            <option value="patient">Patient</option>
+            <option value="radiology">Radiology</option>
+            <option value="pathology">Pathology</option>
+            <option value="hospital">Hospital</option>
+            <option value="clinic">Clinic</option>
+            <option value="e_clinic">E_Clinic</option>
           </select>
           <select
             value={isVerifiedFilter}
@@ -232,7 +248,7 @@ export default function AdminUsers() {
         <table className="min-w-full table-auto text-left">
           <thead className="bg-slate-50 dark:bg-slate-700 text-xs sm:text-sm">
             <tr>
-              <th className="p-3">ID</th>
+              <th className="p-3">Id</th>
               <th className="p-3">Name</th>
               <th className="p-3">Email</th>
               <th className="p-3">Role</th>
@@ -294,20 +310,65 @@ export default function AdminUsers() {
         ) : userProfile ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <h4 className="font-medium">
+              <h4 className="font-medium text-lg mb-1">
                 {userProfile.name || userProfile.fullName}
               </h4>
-              <p className="text-sm text-gray-600">{userProfile.email}</p>
-              <div className="mt-3 text-sm space-y-1">
-                <p>Role: {userProfile.role}</p>
-                <p>Verified: {userProfile.isVerified ? "Yes" : "No"}</p>
-                <p>
-                  Joined:{" "}
-                  {new Date(
-                    userProfile.createdAt || Date.now()
-                  ).toLocaleString()}
-                </p>
-              </div>
+              {renderProfileField("Email", userProfile.email)}
+              {renderProfileField("Role", userProfile.role)}
+              {renderProfileField(
+                "Verified",
+                userProfile.isVerified ? "Yes" : "No"
+              )}
+              {renderProfileField(
+                "Joined",
+                new Date(userProfile.createdAt || Date.now()).toLocaleString()
+              )}
+
+              {userProfile.profile && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {userProfile.profile.specialization &&
+                    renderProfileField(
+                      "Specialization",
+                      userProfile.profile.specialization.join(", ")
+                    )}
+                  {renderProfileField(
+                    "Registration Number",
+                    userProfile.profile.registrationNumber
+                  )}
+                  {renderProfileField(
+                    "Experience",
+                    userProfile.profile.experience
+                  )}
+                  {renderProfileField(
+                    "GST Number",
+                    userProfile.profile.gstNumber
+                  )}
+                  {renderProfileField("Gender", userProfile.profile.gender)}
+                  {renderProfileField("Address", userProfile.profile.address)}
+                  {userProfile.profile.accountDetails && (
+                    <>
+                      {renderProfileField(
+                        "Bank Holder",
+                        userProfile.profile.accountDetails.HolderName
+                      )}
+                      {renderProfileField(
+                        "Bank Name",
+                        userProfile.profile.accountDetails.bankName
+                      )}
+                      {renderProfileField(
+                        "IFSC",
+                        userProfile.profile.accountDetails.Ifsc
+                      )}
+                      {renderProfileField(
+                        "Account Number",
+                        userProfile.profile.accountDetails.accountNumber
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Action Buttons */}
               <div className="mt-4 flex flex-wrap gap-2">
                 {userProfile.isVerified ? (
                   <button
@@ -341,14 +402,12 @@ export default function AdminUsers() {
                 </button>
               </div>
             </div>
+
+            {/* Full JSON for advanced details */}
             <div>
-              <h5 className="font-medium mb-2">Profile details</h5>
+              <h5 className="font-medium mb-2">Profile JSON</h5>
               <div className="text-xs sm:text-sm whitespace-pre-wrap break-words bg-slate-50 dark:bg-slate-700 p-3 rounded-md overflow-auto max-h-60">
-                {JSON.stringify(
-                  userProfile.profile || userProfile.details || userProfile,
-                  null,
-                  2
-                )}
+                {JSON.stringify(userProfile.profile || {}, null, 2)}
               </div>
             </div>
           </div>
