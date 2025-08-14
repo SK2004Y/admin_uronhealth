@@ -3,7 +3,7 @@
 
 //2nd forget password 
 "use client"
-import React, { FC, useState } from "react";
+import React, { FC, useState,useEffect } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import {
@@ -38,7 +38,7 @@ const Login: FC<Props> = ({ setRoute, setOpen }) => {
   const user = useSelector((state: store) => state.auth.user);
   const [show, setShow] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
-  const [login,{isLoading}] = useLoginMutation();
+  const [login,{isLoading,isSuccess}] = useLoginMutation();
 
   const { data, refetch } = useCheckProfileQuery(
     { userId: user?._id, role: user?.role },
@@ -54,13 +54,13 @@ const Login: FC<Props> = ({ setRoute, setOpen }) => {
         localStorage.setItem("token", res.accessToken);
         toast.success("Login Successful");
         router.push("/");
-        const profileRes = await refetch();
+        // const profileRes = await refetch();
 
-        if (profileRes?.data?.profileCompleted === false) {
-          router.push("/services/complete_profile");
-        } else {
+        // if (profileRes?.data?.profileCompleted === false) {
+        //   router.push("/services/complete_profile");
+        // } else {
           
-        }
+        // }
 
         setOpen(false);
       } catch (err: any) {
@@ -68,6 +68,15 @@ const Login: FC<Props> = ({ setRoute, setOpen }) => {
       }
     },
   });
+
+  useEffect(() => {
+    if (isSuccess) {
+      const message = "Login successful";
+      toast.success(message);
+      router.push("/");
+      
+    }
+  }, [isSuccess, setRoute]);
 
   const { errors, touched, values, handleChange, handleSubmit } = formik;
 

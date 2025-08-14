@@ -188,18 +188,7 @@ console.log(`user register data serviceheader `,user)
                           >
                             Dashboard
                           </Link>
-                          <Link
-                            href="/profile"
-                            className="px-4 py-2 hover:bg-gray-100 block"
-                          >
-                            Profile
-                          </Link>
-                          <Link
-                            href="/settings"
-                            className="px-4 py-2 hover:bg-gray-100 block"
-                          >
-                            Settings
-                          </Link>
+                          
                           <button
                             onClick={handleLogout}
                             className="text-left w-full px-4 py-2 hover:bg-gray-100 cursor-pointer"
