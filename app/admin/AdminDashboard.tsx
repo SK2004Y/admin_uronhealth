@@ -876,7 +876,7 @@ export default function AdminUsersEnhanced() {
                   )}
                 </div>
               ) : (
-                <div className="text-sm text-slate-500">
+                <div className="text-sm text-slate-900">
                   No profile record found.
                 </div>
               )}
