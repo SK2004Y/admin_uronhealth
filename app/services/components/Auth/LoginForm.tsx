@@ -175,7 +175,7 @@ const Login: FC<Props> = ({ setRoute, setOpen }) => {
 
           {/* Submit */}
           <div className="w-full mt-5">
-            <input type="submit" value="Login" className={`${styles.button}`}
+            <input type="submit" value={isLoading?"Login.....":"Login"} className={`${styles.button}`}
             disabled={isLoading}
             />
           </div>

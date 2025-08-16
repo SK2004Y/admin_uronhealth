@@ -11,67 +11,7 @@ import {
 import toast from "react-hot-toast";
 import { saveAs } from "file-saver";
 
-
-
-function IconSearch(props) {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden
-      {...props}
-    >
-      <path
-        d="M21 21l-4.35-4.35"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle
-        cx="11"
-        cy="11"
-        r="5"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function IconDownload() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M12 3v12"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M8 11l4 4 4-4"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M21 21H3"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
+// ---------- UI helpers ----------
 function Badge({ children, variant = "default" }) {
   const styles = {
     default: "bg-gray-100 text-gray-800",
@@ -90,8 +30,6 @@ function Badge({ children, variant = "default" }) {
 }
 
 function Modal({ open, title, onClose, children }) {
-  const escRef = useRef(null);
-
   useEffect(() => {
     function onKey(e) {
       if (e.key === "Escape") onClose && onClose();
@@ -155,8 +93,33 @@ function SkeletonRow() {
   );
 }
 
+function InfoRow({ label, value, copyable = false }) {
+  if (value === undefined || value === null || value === "") return null;
+  const onCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(String(value));
+      toast.success(`${label} copied`);
+    } catch {
+      toast.error("Copy failed");
+    }
+  };
+  return (
+    <div className="flex items-start justify-between gap-4 py-1">
+      <span className="text-slate-500 text-sm min-w-28">{label}</span>
+      <span className="text-sm break-words flex-1">{String(value)}</span>
+      {copyable && (
+        <button onClick={onCopy} className="text-xs text-blue-600">
+          Copy
+        </button>
+      )}
+    </div>
+  );
+}
+
+const fmt = (d) => (d ? new Date(d).toLocaleString() : undefined);
+
+// ---------- Page ----------
 export default function AdminUsersEnhanced() {
-  
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
@@ -170,10 +133,7 @@ export default function AdminUsersEnhanced() {
   const [confirmAction, setConfirmAction] = useState(() => () => {});
   const [confirmLabel, setConfirmLabel] = useState("");
 
-
-
-
-  // fetch users
+  // fetch users list
   const {
     data: listData,
     isLoading: listLoading,
@@ -189,8 +149,14 @@ export default function AdminUsersEnhanced() {
       isVerifiedFilter === "" ? undefined : isVerifiedFilter === "true",
   });
 
-  const { data: userProfile, isLoading: profileLoading } =
-    useGetUserWithProfileQuery(selectedUserId ?? "", { skip: !selectedUserId });
+  // fetch individual profile
+  const {
+    data: userProfile,
+    isLoading: profileLoading,
+    error: profileError,
+  } = useGetUserWithProfileQuery(selectedUserId ?? "", {
+    skip: !selectedUserId,
+  });
 
   const [approveUser] = useApproveUserMutation();
   const [deapproveUser] = useDeapproveUserMutation();
@@ -200,7 +166,7 @@ export default function AdminUsersEnhanced() {
   const total = listData?.total ?? listData?.meta?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
-  // debounce search to reduce requests
+  // debounce search
   useEffect(() => {
     const t = setTimeout(() => setDebounced(search.trim()), 350);
     return () => clearTimeout(t);
@@ -208,13 +174,11 @@ export default function AdminUsersEnhanced() {
 
   useEffect(() => {
     if (listError) {
-      // friendly error
       console.error("User list error:", listError);
       toast.error(listError?.data?.message || "Failed to load users");
     }
   }, [listError]);
 
-  // actions
   const handleOpenProfile = (id) => {
     setSelectedUserId(id);
     setProfileOpen(true);
@@ -259,62 +223,92 @@ export default function AdminUsersEnhanced() {
     }
   };
 
-  // CSV export
-  const exportCSV = (items) => {
-    if (!items || items.length === 0) return toast("No users to export");
-    const rows = items.map((u) => ({
-      name: u.name || "",
-      email: u.email || "",
-      phone: u.phone || "",
-      role: u.role || "",
-      verified: u.isVerified ? "Yes" : "No",
-      createdAt: new Date(u.createdAt || Date.now()).toLocaleString(),
-    }));
-    const keys = Object.keys(rows[0]);
-    const csv = [
-      keys.join(","),
-      ...rows.map((r) =>
-        keys.map((k) => `"${String(r[k] ?? "").replace(/"/g, '""')}"`).join(",")
-      ),
-    ].join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `users_export_${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  };
+  // --------- MERGE user + profile data (works with both API shapes) ---------
+  const listUser = useMemo(
+    () => users.find((u) => (u._id || u.id) === selectedUserId),
+    [users, selectedUserId]
+  );
 
+  const serverUser =
+    userProfile?.user || (userProfile?.email ? userProfile : null);
+  const serverProfile =
+    userProfile?.profile || userProfile?.profileView || null;
 
-  const handleExportProfile = () => {
-    if (!userProfile) return;
+  const mergedUser = useMemo(
+    () => ({ ...(listUser || {}), ...(serverUser || {}) }),
+    [listUser, serverUser]
+  );
+  const mergedProfile = useMemo(
+    () => serverProfile || listUser?.profile || null,
+    [serverProfile, listUser]
+  );
 
-    // Pick the fields you want to export
-    const exportData = {
-      Name: userProfile.name || userProfile.fullName,
-      Email: userProfile.email,
-      Role: userProfile.role,
-      Verified: userProfile.isVerified ? "Yes" : "No",
-      Joined: new Date(userProfile.createdAt || Date.now()).toLocaleString(),
-      Avatar: userProfile?.avatar?.url || "",
+  const avatarUrl = mergedUser?.avatar?.url || mergedProfile?.avatar?.url || "";
+
+  // --------- Export helpers ---------
+  const exportProfileCSV = () => {
+    if (!mergedUser && !mergedProfile) {
+      toast("Nothing to export");
+      return;
+    }
+
+    const loc = mergedProfile?.location || {};
+    const coords = Array.isArray(loc.coordinates) ? loc.coordinates : [];
+    const lon = coords?.[0];
+    const lat = coords?.[1];
+
+    const payload = {
+      Name: mergedUser?.name || mergedUser?.fullName || "",
+      Email: mergedUser?.email || "",
+      Phone: mergedUser?.phone || "",
+      Role: mergedUser?.role || "",
+      Verified: mergedUser?.isVerified ? "Yes" : "No",
+      UserCreatedAt: fmt(mergedUser?.createdAt) || "",
+      ProfileCreatedAt: fmt(mergedProfile?.createdAt) || "",
+      RegistrationNumber: mergedProfile?.registrationNumber ?? "",
+      Experience: mergedProfile?.experience ?? "",
+      GSTNumber: mergedProfile?.gstNumber ?? "",
+      Address: mergedProfile?.address ?? "",
+      City: loc?.city ?? "",
+      State: loc?.state ?? "",
+      Pincode: loc?.pincode ?? "",
+      FullAddress: loc?.address ?? "",
+      Landmark: loc?.landmark ?? "",
+      Coordinates:
+        lat !== undefined && lon !== undefined ? `${lat},${lon}` : "",
+      AccountHolder: mergedProfile?.accountDetails?.HolderName ?? "",
+      IFSC: mergedProfile?.accountDetails?.Ifsc ?? "",
+      AccountNumber: mergedProfile?.accountDetails?.accountNumber ?? "",
+      BankName: mergedProfile?.accountDetails?.bankName ?? "",
     };
 
-    // Convert to CSV format
-    const headers = Object.keys(exportData).join(",");
-    const values = Object.values(exportData)
-      .map((v) => `"${String(v).replace(/"/g, '""')}"`)
-      .join(",");
-    const csvContent = `${headers}\n${values}`;
-
-    // Save file
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    saveAs(blob, `user_profile_${userProfile._id || userProfile.id}.csv`);
+    const headers = Object.keys(payload);
+    const values = headers.map(
+      (k) => `"${String(payload[k] ?? "").replace(/"/g, '""')}"`
+    );
+    const csv = [headers.join(","), values.join(",")].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const filename = `user_profile_${
+      mergedUser?._id || mergedUser?.id || "record"
+    }.csv`;
+    saveAs(blob, filename);
   };
 
-  // Mobile card renderer
+  const exportProfileJSON = async () => {
+    const data = {
+      user: mergedUser,
+      profile: mergedProfile,
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], {
+      type: "application/json",
+    });
+    const filename = `user_profile_${
+      mergedUser?._id || mergedUser?.id || "record"
+    }.json`;
+    saveAs(blob, filename);
+  };
+
+  // ---------- Mobile card ----------
   const MobileCard = ({ u }) => (
     <div className="bg-white dark:bg-slate-800 rounded-lg shadow p-4 mb-3">
       <div className="flex items-start justify-between gap-3">
@@ -381,6 +375,7 @@ export default function AdminUsersEnhanced() {
       {/* Header & Filters */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
+ 
           <p className="text-sm text-slate-500">
             Manage and moderate platform users
           </p>
@@ -388,7 +383,31 @@ export default function AdminUsersEnhanced() {
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <div className="flex items-center gap-2 border rounded-lg px-3 py-1 min-w-[200px]">
-            <IconSearch />
+            {/* search icon */}
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden
+            >
+              <path
+                d="M21 21l-4.35-4.35"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle
+                cx="11"
+                cy="11"
+                r="5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
             <input
               placeholder="Search by name or email..."
               value={search}
@@ -449,11 +468,65 @@ export default function AdminUsersEnhanced() {
           </button>
 
           <button
-            onClick={() => exportCSV(users)}
+            onClick={() => {
+              const items = users;
+              if (!items || items.length === 0)
+                return toast("No users to export");
+              const rows = items.map((u) => ({
+                name: u.name || "",
+                email: u.email || "",
+                phone: u.phone || "",
+                role: u.role || "",
+                verified: u.isVerified ? "Yes" : "No",
+                createdAt: new Date(u.createdAt || Date.now()).toLocaleString(),
+              }));
+              const keys = Object.keys(rows[0]);
+              const csv = [
+                keys.join(","),
+                ...rows.map((r) =>
+                  keys
+                    .map((k) => `"${String(r[k] ?? "").replace(/"/g, '""')}"`)
+                    .join(",")
+                ),
+              ].join("\n");
+              const blob = new Blob([csv], { type: "text/csv" });
+              const filename = `users_export_${new Date()
+                .toISOString()
+                .slice(0, 10)}.csv`;
+              saveAs(blob, filename);
+            }}
             className="flex items-center gap-2 px-3 py-2 border rounded-lg"
             title="Export CSV"
           >
-            <IconDownload />
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden
+            >
+              <path
+                d="M12 3v12"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M8 11l4 4 4-4"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M21 21H3"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
             <span className="text-sm">Export</span>
           </button>
         </div>
@@ -605,7 +678,7 @@ export default function AdminUsersEnhanced() {
         </div>
       </div>
 
-      {/* Profile Modal */}
+      {/* Profile Modal (MERGED USER + PROFILE) */}
       <Modal
         open={profileOpen}
         onClose={() => setProfileOpen(false)}
@@ -613,66 +686,66 @@ export default function AdminUsersEnhanced() {
       >
         {profileLoading ? (
           <div>Loading profile...</div>
-        ) : userProfile ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ) : profileError ? (
+          <div className="text-red-600 text-sm">Failed to load profile</div>
+        ) : mergedUser ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Left: User basics */}
             <div>
-              {/* Avatar + Basic Info */}
-              <div className="flex items-center gap-4 mb-3">
+              <div className="flex items-center gap-4 mb-4">
                 <div className="w-16 h-16 rounded-full bg-slate-200 overflow-hidden">
-                  {userProfile?.avatar?.url && (
+                  {avatarUrl ? (
                     <img
-                      src={userProfile.avatar.url}
+                      src={avatarUrl}
                       alt="avatar"
                       className="w-full h-full object-cover"
                     />
-                  )}
+                  ) : null}
                 </div>
                 <div>
                   <h4 className="font-medium text-lg">
-                    {userProfile.name || userProfile.fullName}
+                    {mergedUser.name || mergedUser.fullName || "—"}
                   </h4>
                   <div className="text-sm text-slate-500">
-                    {userProfile.email}
+                    {mergedUser.email || ""}
                   </div>
                 </div>
               </div>
 
-              {/* Details */}
-              <div className="space-y-2">
-                {userProfile.role && (
-                  <p>
-                    <span className="font-semibold">Role:</span>{" "}
-                    {userProfile.role}
-                  </p>
-                )}
-                <p>
-                  <span className="font-semibold">Verified:</span>{" "}
-                  {userProfile.isVerified ? "Yes" : "No"}
-                </p>
-                <p>
-                  <span className="font-semibold">Joined:</span>{" "}
-                  {new Date(
-                    userProfile.createdAt || Date.now()
-                  ).toLocaleString()}
-                </p>
+              <div className="space-y-1">
+                <InfoRow label="Email" value={mergedUser.email} copyable />
+                <InfoRow label="Phone" value={mergedUser.phone} copyable />
+                <InfoRow label="Role" value={mergedUser.role} />
+                <InfoRow
+                  label="Verified"
+                  value={mergedUser.isVerified ? "Yes" : "No"}
+                />
+                <InfoRow
+                  label="User Created"
+                  value={fmt(mergedUser.createdAt)}
+                />
+                <InfoRow
+                  label="User Updated"
+                  value={fmt(mergedUser.updatedAt)}
+                />
               </div>
 
-              {/* Actions */}
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
-                  onClick={handleExportProfile}
+                  onClick={exportProfileCSV}
                   className="px-3 py-1 rounded-md border bg-green-500 text-white hover:bg-green-600"
                 >
-                  Export Profile
+                  Export CSV
                 </button>
+              
 
-                {userProfile.isVerified ? (
+                {mergedUser.isVerified ? (
                   <button
                     onClick={() => {
-                      handleActionConfirm("Deapprove user", () =>
-                        handleDeapprove(userProfile._id || userProfile.id)
-                      );
                       setProfileOpen(false);
+                      handleActionConfirm("Deapprove user", () =>
+                        handleDeapprove(mergedUser._id || mergedUser.id)
+                      );
                     }}
                     className="px-3 py-1 rounded-md border"
                   >
@@ -681,10 +754,10 @@ export default function AdminUsersEnhanced() {
                 ) : (
                   <button
                     onClick={() => {
-                      handleActionConfirm("Approve user", () =>
-                        handleApprove(userProfile._id || userProfile.id)
-                      );
                       setProfileOpen(false);
+                      handleActionConfirm("Approve user", () =>
+                        handleApprove(mergedUser._id || mergedUser.id)
+                      );
                     }}
                     className="px-3 py-1 rounded-md border"
                   >
@@ -693,16 +766,122 @@ export default function AdminUsersEnhanced() {
                 )}
                 <button
                   onClick={() => {
-                    handleActionConfirm("Delete user", () =>
-                      handleDelete(userProfile._id || userProfile.id)
-                    );
                     setProfileOpen(false);
+                    handleActionConfirm("Delete user", () =>
+                      handleDelete(mergedUser._id || mergedUser.id)
+                    );
                   }}
                   className="px-3 py-1 rounded-md border text-red-600"
                 >
                   Delete
                 </button>
               </div>
+            </div>
+
+            {/* Right: Profile details (conditional) */}
+            <div className="bg-slate-50 dark:bg-slate-700/40 rounded-xl p-4">
+              <h5 className="font-medium mb-2">Profile details</h5>
+              {mergedProfile ? (
+                <div className="space-y-1">
+                  <InfoRow
+                    label="Registration No."
+                    value={mergedProfile.registrationNumber}
+                  />
+                  <InfoRow
+                    label="Experience"
+                    value={mergedProfile.experience}
+                  />
+                  <InfoRow label="GST Number" value={mergedProfile.gstNumber} />
+                  <InfoRow label="Address" value={mergedProfile.address} />
+                  <InfoRow
+                    label="Profile Created"
+                    value={fmt(mergedProfile.createdAt)}
+                  />
+                  <InfoRow
+                    label="Profile Updated"
+                    value={fmt(mergedProfile.updatedAt)}
+                  />
+
+                  {/* Location */}
+                  {mergedProfile.location && (
+                    <div className="mt-3 border-t pt-3">
+                      <h6 className="font-semibold text-sm mb-1">Location</h6>
+                      <InfoRow
+                        label="City"
+                        value={mergedProfile.location.city}
+                      />
+                      <InfoRow
+                        label="State"
+                        value={mergedProfile.location.state}
+                      />
+                      <InfoRow
+                        label="Pincode"
+                        value={mergedProfile.location.pincode}
+                      />
+                      <InfoRow
+                        label="Full Address"
+                        value={mergedProfile.location.address}
+                      />
+                      <InfoRow
+                        label="Landmark"
+                        value={mergedProfile.location.landmark}
+                      />
+                      {Array.isArray(mergedProfile.location.coordinates) && (
+                        <div className="flex items-start justify-between gap-4 py-1">
+                          <span className="text-slate-500 text-sm min-w-28">
+                            Coordinates
+                          </span>
+                          <span className="text-sm break-words flex-1">
+                            {/* GeoJSON is [lon, lat] */}
+                            {`${mergedProfile.location.coordinates[1]}, ${mergedProfile.location.coordinates[0]}`}
+                          </span>
+                          <a
+                            className="text-xs text-blue-600"
+                            target="_blank"
+                            rel="noreferrer"
+                            href={`https://www.google.com/maps?q=${mergedProfile.location.coordinates[1]},${mergedProfile.location.coordinates[0]}`}
+                          >
+                            Map
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Account details */}
+                  {mergedProfile.accountDetails && (
+                    <div className="mt-3 border-t pt-3">
+                      <h6 className="font-semibold text-sm mb-1">
+                        Bank Account
+                      </h6>
+                      <InfoRow
+                        label="Holder"
+                        value={mergedProfile.accountDetails.HolderName}
+                      />
+                      <InfoRow
+                        label="Bank"
+                        value={mergedProfile.accountDetails.bankName}
+                      />
+                      <InfoRow
+                        label="IFSC"
+                        value={mergedProfile.accountDetails.Ifsc}
+                        copyable
+                      />
+                      <InfoRow
+                        label="Account #"
+                        value={mergedProfile.accountDetails.accountNumber}
+                        copyable
+                      />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-sm text-slate-500">
+                  No profile record found.
+                </div>
+              )}
+
+             
             </div>
           </div>
         ) : (
